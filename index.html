@@ -128,10 +128,12 @@ function card(name){const c=C[name];if(!c)return;const rows=[...c.rows].sort((a,
  <h2>Monthly quantity by item — 18 months</h2>
  <div class="narr howto"><b>How to read this table.</b> Quantity invoiced each month, newest month on the left (Oct-26) back to May-25 on the right, in the product's own unit. <b>TTM</b> = the 12-month total (Nov-25 through Oct-26). <b>${D.mtd_label}</b> = this month so far (${MTDR}), a partial month that is not in TTM or the shading. A cell shaded red is a month that came in under half of that product's average month. There is no total row because the products are in different units.</div>${grid(rows.map(r=>({label:r.p,sub:D.items[r.p].d.slice(0,60),q:r.q,mq:r.mq,href:'#item='+encodeURIComponent(r.p)})),'Item')}`;
  document.getElementById('back').onclick=goBack;}
-// month grid (quantity only): NEWEST -> oldest; heat = month under half of the row's TTM monthly avg
-function grid(rowsIn,firstHdr){let h=`<div class="wrap"><table class="gridt"><thead><tr><th class="sticky">${firstHdr}</th><th class="r">TTM</th><th class="r" title="current month to date — partial">${D.mtd_label}</th>${M.map(m=>`<th class="r">${m}</th>`).join('')}</tr></thead><tbody>`;
+// month grid (quantity only): NEWEST -> oldest; heat = month under half of the row's TTM monthly avg; total=true adds a Total row (item page only: one product, one unit)
+function grid(rowsIn,firstHdr,total){let h=`<div class="wrap"><table class="gridt"><thead><tr><th class="sticky">${firstHdr}</th><th class="r">TTM</th><th class="r" title="current month to date — partial">${D.mtd_label}</th>${M.map(m=>`<th class="r">${m}</th>`).join('')}</tr></thead><tbody>`;
  for(const r of rowsIn){const ttm=sum(r.q,0,12);const avg=ttm/12;
   h+=`<tr${r.href?` class="click" data-href="${esc(r.href)}"`:''}><td class="sticky">${esc(r.label)}${r.sub?`<div class="small muted">${esc(r.sub)}</div>`:''}</td><td class="r"><b>${fmtQ(ttm)}</b></td><td class="r">${fmtQ(r.mq||0)}</td>${r.q.map(x=>`<td class="r"><span class="heat ${x&&avg>0&&x<0.5*avg?'lo':''}">${fmtQ(x)}</span></td>`).join('')}</tr>`;}
+ if(total&&rowsIn.length){const tot=new Array(N).fill(0);let mtot=0;for(const r of rowsIn){mtot+=r.mq||0;for(let i=0;i<N;i++)tot[i]+=r.q[i]||0;}
+  h+=`<tr class="totrow"><td class="sticky"><b>Total</b></td><td class="r"><b>${fmtQ(sum(tot,0,12))}</b></td><td class="r"><b>${fmtQ(mtot)}</b></td>${tot.map(x=>`<td class="r"><b>${fmtQ(x)}</b></td>`).join('')}</tr>`;}
  h+=`</tbody></table></div>`;return h;}
 // ---- Items ----
 const CAT={'2':'Pouches','3':'Film','5':'Assembly','8':'Rigid'};const cat=p=>CAT[p.charAt(4)]||'Other';
@@ -154,7 +156,7 @@ function itemCard(p){const it=D.items[p];if(!it)return;const rs=D.rows.filter(r=
  <h2>Monthly quantity — last 12 months, all customers</h2>${bars(q,p+' — '+it.d,it.u)}
  <h2>Monthly quantity by customer — 18 months</h2>${rs.length?'':'<div class="narr howto">No sales of this item in the last 18 months. It is listed because it carries an inventory balance.</div>'}
  <div class="narr howto"><b>How to read this table.</b> One row per customer that buys this product. Quantity invoiced each month, newest month on the left (Oct-26) back to May-25 on the right, in the product's unit. <b>TTM</b> = the 12-month total (Nov-25 through Oct-26). <b>${D.mtd_label}</b> = this month so far (${MTDR}), a partial month that is not in TTM or the shading. A cell shaded red is a month that came in under half of that customer's average month for this product.</div>
- ${grid(rs.map(r=>({label:r.c,sub:(D.custs[r.c]||{}).ae?'AE '+(D.custs[r.c]||{}).ae:'',q:r.q,mq:r.mq,href:'#customer='+encodeURIComponent(r.c)})),'Customer')}`;
+ ${grid(rs.map(r=>({label:r.c,sub:(D.custs[r.c]||{}).ae?'AE '+(D.custs[r.c]||{}).ae:'',q:r.q,mq:r.mq,href:'#customer='+encodeURIComponent(r.c)})),'Customer',true)}`;
  document.getElementById('back').onclick=goBack;}
 // ---- routing ----
 let view='customers',lastView='customers';
